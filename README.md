@@ -24,6 +24,12 @@ conda create -n hessian2l python=3.11 -y
 conda activate hessian2l
 pip install -r requirements.txt
 pip install -e .
+python -m ipykernel install --user --name hessian2l --display-name "Python (hessian2l)"
 pytest -q
 ```
+
+- `pip install -e .` is required: it makes `from hessian2l import ...` work everywhere (notebooks, scripts).
+- The notebooks use the Jupyter kernel **Python (hessian2l)** registered by the line above.
+- MNIST / Fashion-MNIST are downloaded automatically into `data/` on first use (git-ignored).
+- After changing code in `src/hessian2l/`, restart the notebook kernel to pick up the changes.
 
