@@ -34,11 +34,12 @@ def hessian_vector_product(model, loss_fn, x, y, v):
 
 
 def top_eigenvalues(model, loss_fn, x, y, k=5, iters=100):
-    """Top-k eigenvalues by power iteration with deflation (HVP only)."""
+    """Top-k eigenvalues (largest |lambda|) by power iteration with deflation (HVP only)."""
+    p0 = next(model.parameters())
     P = sum(p.numel() for p in model.parameters())
     eigvals, eigvecs = [], []
     for _ in range(k):
-        v = torch.randn(P)
+        v = torch.randn(P, dtype=p0.dtype, device=p0.device)
         v /= v.norm()
         lam = 0.0
         for _ in range(iters):
