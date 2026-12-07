@@ -1,6 +1,6 @@
 """Hessian utilities. Parameters are treated as one flat vector theta."""
 import torch
-from torch.func import functional_call, hessian
+from torch.func import functional_call, hessian, jacrev
 
 
 def _flat_loss_fn(model, loss_fn, x, y):
@@ -51,3 +51,31 @@ def top_eigenvalues(model, loss_fn, x, y, k=5, iters=100):
         eigvals.append(lam)
         eigvecs.append(v)
     return eigvals, eigvecs
+
+
+def gauss_newton(model, x, chunk=250):
+    """
+    Gauss-Newton matrix for cross-entropy:
+        G = 1/n * sum_i J_i^T (diag(p_i) - p_i p_i^T) J_i,   J_i = d logits_i / d theta  (C x P)
+    Computed in chunks of samples to bound memory.
+    """
+    names = [n for n, _ in model.named_parameters()]
+    shapes = [p.shape for _, p in model.named_parameters()]
+    sizes = [p.numel() for _, p in model.named_parameters()]
+    theta0 = torch.cat([p.detach().reshape(-1) for p in model.parameters()])
+    P, n = theta0.numel(), x.shape[0]
+    G = torch.zeros(P, P, dtype=theta0.dtype)
+
+    for start in range(0, n, chunk):
+        xb = x[start:start + chunk]
+
+        def logits_fn(theta):
+            chunks = torch.split(theta, sizes)
+            params = {k: c.view(s) for k, c, s in zip(names, chunks, shapes)}
+            return functional_call(model, params, (xb,))          # (b, C)
+
+        J = jacrev(logits_fn)(theta0)                              # (b, C, P)
+        p = torch.softmax(logits_fn(theta0), dim=1).detach()       # (b, C)
+        M = torch.diag_embed(p) - p.unsqueeze(2) * p.unsqueeze(1)  # (b, C, C)
+        G += torch.einsum("bkp,bkl,blq->pq", J, M, J)
+    return G / n
