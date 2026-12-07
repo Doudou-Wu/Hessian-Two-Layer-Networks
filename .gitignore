@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+.vscode/
+.idea/
+.DS_Store
+# data & large outputs
+data/
+results/**/*.pt
+results/**/*.npy
+results/**/*.npz
+wandb/
+runs/
+# report build files
+report/*.aux
+report/*.log
+report/*.out
+report/*.synctex.gz
