@@ -27,10 +27,3 @@ pip install -e .
 pytest -q
 ```
 
-## Team
-
-| Member | Main responsibility |
-|---|---|
-| Doudou Wu | Code & experiments |
-| TBD | TBD |
-| TBD | TBD |
